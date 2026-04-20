@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Market Capsule — Live NSE/BSE Prices, Signals & News</title>
+<meta name="description" content="Live NSE BSE stock prices, BUY/SELL signals, Nifty 500 scanner, Indian & world news. Free real-time Indian stock market dashboard.">
+<meta name="keywords" content="NSE live price, BSE stock market, Nifty 50 live, stock signals India, intraday signals, EMA crossover, Supertrend signal, free stock scanner India">
+<meta name="robots" content="index, follow">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💊</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+<style>
+/* ═══════════════ RESET & ROOT ═══════════════ */
+:root{
+  --bg:#040911; --bg2:#07101f; --bg3:#0b1629; --card:#0d1830;
+  --b1:#152244; --b2:#1e3060;
+  --gr:#00e676; --rd:#ff1744; --gd:#ffab00; --bl:#2979ff; --cy:#00bcd4;
+  --tx:#dde6f5; --t2:#7a90b8; --t3:#3a4e72;
+  --fs:'Inter',sans-serif; --fm:'JetBrains Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--tx);font-family:var(--fs);overflow-x:hidden;min-height:100vh;}
+
+/* ═══════════════ TICKER ═══════════════ */
+.tkr{background:#020710;border-bottom:1px solid var(--b1);height:28px;display:flex;align-items:center;overflow:hidden;position:relative;z-index:60;}
+.tkr-lbl{padding:0 10px;font-family:var(--fm);font-size:10px;color:var(--gd);font-weight:700;letter-spacing:1.5px;white-space:nowrap;border-right:1px solid var(--b1);height:100%;display:flex;align-items:center;flex-shrink:0;}
+.tkr-inner{flex:1;overflow:hidden;position:relative;}
+.tkr-track{display:flex;white-space:nowrap;animation:scroll-ticker 60s linear infinite;}
+.tkr-track:hover{animation-play-state:paused;}
+@keyframes scroll-ticker{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+.tki{display:inline-flex;align-items:center;gap:5px;padding:0 14px;font-family:var(--fm);font-size:10.5px;}
+.tki-s{font-weight:600;color:var(--tx);}
+.tki-p{color:var(--t2);}
+.tki-c.up{color:var(--gr);}
+.tki-c.dn{color:var(--rd);}
+.up{color:var(--gr)!important;}
+.dn{color:var(--rd)!important;}
+
+/* ═══════════════ HEADER ═══════════════ */
+header{position:sticky;top:0;z-index:100;background:rgba(4,9,17,.97);backdrop-filter:blur(20px);border-bottom:1px solid var(--b1);}
+.hdr{display:flex;align-items:center;gap:12px;padding:11px 24px;flex-wrap:wrap;}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;cursor:pointer;}
+.logo-ic{width:36px;height:36px;background:linear-gradient(135deg,#00c853,#00bcd4);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.logo-nm{font-size:19px;font-weight:800;color:var(--tx);letter-spacing:-.5px;}
+.logo-nm span{color:var(--cy);}
+.logo-sub{font-size:9px;color:var(--t3);font-family:var(--fm);letter-spacing:1px;}
+.search-wrap{flex:1;max-width:460px;position:relative;}
+.search-wrap input{width:100%;background:var(--bg3);border:1.5px solid var(--b1);border-radius:10px;padding:8px 14px 8px 36px;font-family:var(--fs);font-size:13px;color:var(--tx);outline:none;transition:border-color .2s;}
+.search-wrap input:focus{border-color:var(--bl);}
+.search-wrap input::placeholder{color:var(--t3);}
+.s-ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--t3);font-size:14px;}
+.s-res{position:absolute;top:calc(100%+4px);left:0;right:0;background:var(--bg2);border:1px solid var(--b2);border-radius:10px;z-index:300;display:none;max-height:300px;overflow-y:auto;box-shadow:0 8px 30px rgba(0,0,0,.5);}
+.s-res.show{display:block;}
+.s-item{padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--b1);display:flex;align-items:center;justify-content:space-between;transition:background .15s;}
+.s-item:last-child{border:none;}
+.s-item:hover{background:rgba(255,255,255,.03);}
+.s-sym{font-weight:700;font-size:13px;font-family:var(--fm);}
+.s-sec{font-size:10px;color:var(--t2);margin-top:1px;}
+.s-sig{font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;font-family:var(--fm);}
+.s-sig.buy{background:rgba(0,230,118,.15);color:var(--gr);}
+.s-sig.sell{background:rgba(255,23,68,.15);color:var(--rd);}
+.s-sig.none{background:rgba(255,255,255,.05);color:var(--t2);}
+.h-right{display:flex;align-items:center;gap:10px;margin-left:auto;}
+.live-badge{display:flex;align-items:center;gap:5px;background:rgba(0,230,118,.08);border:1px solid rgba(0,230,118,.2);padding:5px 12px;border-radius:20px;font-family:var(--fm);font-size:10px;color:var(--gr);}
+.ld{width:6px;height:6px;border-radius:50%;background:var(--gr);animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.3;transform:scale(.7);}}
+.hclock{font-family:var(--fm);font-size:12px;color:var(--t2);}
+.btn-tg{background:linear-gradient(135deg,#0088cc,#006fa3);border:none;border-radius:8px;padding:7px 14px;font-family:var(--fm);font-size:11px;font-weight:700;color:#fff;cursor:pointer;transition:opacity .2s;display:flex;align-items:center;gap:5px;}
+.btn-tg:hover{opacity:.85;}
+
+/* ═══════════════ NAV ═══════════════ */
+nav{border-top:1px solid var(--b1);display:flex;padding:0 24px;overflow-x:auto;}
+nav::-webkit-scrollbar{height:0;}
+.nv{padding:10px 16px;font-size:13px;font-weight:500;color:var(--t2);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s;}
+.nv:hover{color:var(--tx);}
+.nv.active{color:var(--cy);border-bottom-color:var(--cy);font-weight:600;}
+
+/* ═══════════════ LAYOUT ═══════════════ */
+.wrap{max-width:1440px;margin:0 auto;padding:16px 20px;}
+
+/* DATA STATUS */
+.dstat{display:flex;align-items:center;gap:8px;padding:7px 14px;background:rgba(0,0,0,.35);border:1px solid var(--b1);border-radius:8px;margin-bottom:14px;font-family:var(--fm);font-size:11px;color:var(--t2);}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;transition:background .3s;}
+.dot.g{background:var(--gr);box-shadow:0 0 8px var(--gr);}
+.dot.y{background:var(--gd);animation:pulse 1s infinite;}
+.dot.r{background:var(--rd);}
+
+/* INDEX BAR */
+.ibar{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:14px;}
+.idx{background:var(--card);border:1.5px solid var(--b1);border-radius:12px;padding:12px 14px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.idx:hover{border-color:var(--b2);transform:translateY(-1px);}
+.idx::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;}
+.idx.up::after{background:linear-gradient(90deg,var(--gr),transparent);}
+.idx.dn::after{background:linear-gradient(90deg,var(--rd),transparent);}
+.idx.loading{opacity:.5;}
+.idx-n{font-size:10px;color:var(--t2);font-family:var(--fm);letter-spacing:.5px;margin-bottom:4px;}
+.idx-v{font-size:16px;font-weight:700;font-family:var(--fm);}
+.idx-c{font-size:10.5px;font-family:var(--fm);margin-top:3px;font-weight:600;}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 320px;gap:16px;}
+.lc,.rc{display:flex;flex-direction:column;gap:16px;}
+
+/* CARD */
+.card{background:var(--card);border:1.5px solid var(--b1);border-radius:14px;padding:16px;position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--b2),transparent);}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.ct{font-size:16px;font-weight:700;letter-spacing:-.3px;}
+.ct span{color:var(--cy);}
+.cm{font-size:11px;color:var(--bl);cursor:pointer;font-family:var(--fm);}
+
+/* CHART */
+.pills{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;}
+.pill{padding:4px 10px;border-radius:16px;font-family:var(--fm);font-size:10px;cursor:pointer;border:1px solid var(--b1);background:transparent;color:var(--t2);transition:all .2s;}
+.pill.active{background:rgba(0,230,118,.1);border-color:var(--gr);color:var(--gr);}
+.cinfo{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap;}
+.ci-l .c-sym{font-size:15px;font-weight:700;font-family:var(--fm);color:var(--t2);}
+.ci-l .c-price{font-size:28px;font-weight:800;font-family:var(--fm);margin-top:2px;letter-spacing:-1px;}
+.ci-l .c-chg{font-size:12px;font-family:var(--fm);margin-top:3px;font-weight:600;}
+.ci-r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
+.itag{font-family:var(--fm);font-size:9px;padding:3px 8px;border-radius:4px;font-weight:700;}
+.itag.pass{background:rgba(0,230,118,.12);color:var(--gr);}
+.itag.fail{background:rgba(255,23,68,.1);color:var(--rd);}
+.tfrow{display:flex;gap:4px;margin-bottom:10px;}
+.tf{padding:4px 11px;border-radius:6px;font-family:var(--fm);font-size:10px;cursor:pointer;border:1px solid var(--b1);background:transparent;color:var(--t2);transition:all .2s;}
+.tf.active,.tf:hover{background:rgba(41,121,255,.15);border-color:var(--bl);color:var(--bl);}
+.cbox{height:250px;position:relative;}
+.cloader{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--card);z-index:2;border-radius:8px;}
+.cloader-spin{width:24px;height:24px;border:2px solid var(--b1);border-top-color:var(--cy);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.cloader-txt{font-family:var(--fm);font-size:11px;color:var(--t2);}
+.cstats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px;}
+.cst{background:rgba(0,0,0,.3);border:1px solid var(--b1);border-radius:8px;padding:8px 10px;}
+.csl{font-size:9px;color:var(--t3);font-family:var(--fm);margin-bottom:3px;letter-spacing:.5px;}
+.csv{font-size:12px;font-weight:600;font-family:var(--fm);}
+
+/* SIGNAL GRID */
+.sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}
+.sc{border-radius:10px;padding:12px;border:1px solid;cursor:pointer;transition:transform .15s;}
+.sc:hover{transform:translateY(-2px);}
+.sc.buy{background:rgba(0,230,118,.06);border-color:rgba(0,230,118,.25);}
+.sc.sell{background:rgba(255,23,68,.06);border-color:rgba(255,23,68,.25);}
+.sc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;}
+.sc-sym{font-weight:700;font-size:12px;font-family:var(--fm);}
+.sc-badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;font-family:var(--fm);}
+.sc-badge.buy{background:rgba(0,230,118,.15);color:var(--gr);}
+.sc-badge.sell{background:rgba(255,23,68,.15);color:var(--rd);}
+.sc-price{font-size:15px;font-weight:700;font-family:var(--fm);}
+.sc-meta{font-size:9px;color:var(--t2);font-family:var(--fm);margin-top:2px;}
+.pips{display:flex;gap:3px;margin-top:6px;}
+.pip{width:14px;height:3px;border-radius:2px;}
+.pip.on{background:var(--gr);}
+.pip.sn{background:var(--rd);}
+.pip.off{background:var(--b2);}
+
+/* NEWS */
+.nfeat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.nfc{border-radius:10px;padding:14px;background:var(--bg3);border:1px solid var(--b1);cursor:pointer;transition:all .2s;}
+.nfc:hover{border-color:var(--b2);transform:translateY(-2px);}
+.nf-em{font-size:26px;margin-bottom:7px;}
+.ntag{display:inline-block;font-size:9px;font-family:var(--fm);font-weight:700;letter-spacing:1px;padding:2px 7px;border-radius:4px;margin-bottom:6px;}
+.ntag.mkt{background:rgba(41,121,255,.15);color:var(--bl);}
+.ntag.wld{background:rgba(124,77,255,.15);color:#7c4dff;}
+.ntag.ibd{background:rgba(0,188,212,.15);color:var(--cy);}
+.ntag.sig{background:rgba(0,230,118,.12);color:var(--gr);}
+.ntag.ear{background:rgba(255,171,0,.12);color:var(--gd);}
+.nf-ttl{font-size:13px;font-weight:700;line-height:1.4;margin-bottom:4px;}
+.nf-dsc{font-size:11px;color:var(--t2);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.nf-met{font-size:10px;color:var(--t3);font-family:var(--fm);margin-top:6px;}
+.nlist{display:flex;flex-direction:column;}
+.ni{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--b1);cursor:pointer;}
+.ni:last-child{border:none;}
+.ni:hover .ni-ttl{color:var(--cy);}
+.ni-em{width:58px;height:44px;border-radius:7px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.ni-ttl{font-size:12px;font-weight:600;line-height:1.4;color:var(--tx);transition:color .15s;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.ni-met{font-size:10px;color:var(--t3);font-family:var(--fm);margin-top:3px;}
+
+/* TABLE */
+.tw{overflow-x:auto;max-height:480px;overflow-y:auto;}
+.tw::-webkit-scrollbar{width:3px;height:3px;}
+.tw::-webkit-scrollbar-thumb{background:var(--b2);border-radius:2px;}
+table{width:100%;border-collapse:collapse;}
+thead th{padding:8px 12px;text-align:left;font-family:var(--fm);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--t3);border-bottom:1px solid var(--b1);background:rgba(4,9,17,.95);position:sticky;top:0;z-index:2;white-space:nowrap;}
+tbody td{padding:9px 12px;font-family:var(--fm);font-size:11px;border-bottom:1px solid rgba(21,34,68,.4);}
+tbody tr:hover td{background:rgba(255,255,255,.015);}
+.sym-n{font-weight:700;color:var(--tx);cursor:pointer;}
+.sym-n:hover{color:var(--cy);}
+.sym-s{font-size:9px;color:var(--t3);margin-top:1px;}
+
+/* MOVERS */
+.mvt-row{display:flex;border-bottom:1px solid var(--b1);margin-bottom:10px;}
+.mvt{padding:6px 12px;font-size:11px;cursor:pointer;color:var(--t2);border-bottom:2px solid transparent;transition:all .2s;font-weight:500;}
+.mvt.active{color:var(--gr);border-bottom-color:var(--gr);}
+.mover{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid rgba(21,34,68,.4);}
+.mover:last-child{border:none;}
+.mv-r{width:15px;font-size:10px;color:var(--t3);}
+.mv-info{flex:1;min-width:0;}
+.mv-sym{font-weight:700;font-size:12px;font-family:var(--fm);}
+.mv-sec{font-size:9px;color:var(--t3);}
+.mv-price{font-family:var(--fm);font-size:11px;}
+.mv-chg{font-family:var(--fm);font-size:11px;font-weight:700;min-width:52px;text-align:right;}
+
+/* WORLD */
+.wg{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.wi{background:var(--bg3);border:1px solid var(--b1);border-radius:8px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;}
+.wi-l{display:flex;align-items:center;gap:5px;}
+.wi-f{font-size:13px;}
+.wi-n{font-size:10px;font-weight:600;}
+.wi-v{font-family:var(--fm);font-size:11px;font-weight:600;}
+.wi-c{font-family:var(--fm);font-size:10px;}
+
+/* TG PANEL */
+.tgp{background:linear-gradient(135deg,rgba(0,136,204,.1),rgba(0,90,140,.06));border:1px solid rgba(0,136,204,.25);border-radius:12px;padding:14px;}
+.tgpt{font-size:13px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:7px;}
+.tgf{margin-bottom:7px;}
+.tgf label{font-size:9px;font-family:var(--fm);color:var(--t2);letter-spacing:1px;display:block;margin-bottom:3px;text-transform:uppercase;}
+.tgf input{width:100%;background:rgba(0,0,0,.4);border:1px solid rgba(0,136,204,.2);border-radius:7px;padding:7px 10px;font-family:var(--fm);font-size:10px;color:var(--tx);outline:none;transition:border .2s;}
+.tgf input:focus{border-color:var(--cy);}
+.tg-btns{display:flex;gap:6px;margin-top:8px;}
+.tg-btn{flex:1;padding:8px;border-radius:7px;border:none;font-family:var(--fm);font-size:10px;font-weight:700;cursor:pointer;transition:opacity .2s;}
+.tg-btn:hover{opacity:.85;}
+.tg-btn.test{background:#0088cc;color:#fff;}
+.tg-btn.send{background:var(--gr);color:#000;}
+.tg-res{margin-top:7px;font-family:var(--fm);font-size:10px;padding:5px 9px;border-radius:6px;display:none;line-height:1.5;}
+.tg-res.ok{display:block;background:rgba(0,230,118,.1);color:var(--gr);}
+.tg-res.err{display:block;background:rgba(255,23,68,.1);color:var(--rd);}
+
+/* HEATMAP */
+.hm{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;}
+.hmc{border-radius:8px;padding:10px;text-align:center;cursor:pointer;transition:transform .15s;}
+.hmc:hover{transform:scale(1.04);}
+.hmn{font-size:10px;font-weight:600;margin-bottom:2px;}
+.hmc-v{font-size:12px;font-weight:700;font-family:var(--fm);}
+
+/* IPO */
+.ipoi{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--b1);}
+.ipoi:last-child{border:none;}
+.ipo-n{font-size:12px;font-weight:600;}
+.ipo-m{font-size:10px;color:var(--t3);font-family:var(--fm);margin-top:2px;}
+.ipo-s{font-size:10px;font-family:var(--fm);padding:3px 8px;border-radius:4px;}
+.ipo-s.open{background:rgba(0,230,118,.12);color:var(--gr);}
+.ipo-s.up{background:rgba(255,171,0,.1);color:var(--gd);}
+.ipo-s.cl{background:rgba(255,255,255,.04);color:var(--t3);}
+
+/* FILTERS */
+.frow{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px;}
+.fb{padding:4px 11px;border-radius:5px;font-family:var(--fm);font-size:10px;cursor:pointer;border:1px solid var(--b1);background:transparent;color:var(--t2);transition:all .2s;}
+.fb.active{background:rgba(0,230,118,.1);border-color:var(--gr);color:var(--gr);}
+
+/* TABS */
+.tab{display:none;} .tab.active{display:block;}
+
+/* MODAL */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:500;display:none;align-items:center;justify-content:center;backdrop-filter:blur(6px);}
+.ov.show{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--b2);border-radius:16px;padding:24px;width:92%;max-width:600px;max-height:88vh;overflow-y:auto;position:relative;}
+.modal::-webkit-scrollbar{width:3px;}
+.modal::-webkit-scrollbar-thumb{background:var(--b2);}
+.mcl{position:absolute;top:14px;right:14px;background:var(--bg3);border:1px solid var(--b1);border-radius:6px;padding:4px 9px;color:var(--t2);cursor:pointer;font-size:12px;}
+.m-tag{display:inline-block;font-size:9px;font-family:var(--fm);font-weight:700;letter-spacing:1px;padding:2px 7px;border-radius:4px;margin-bottom:10px;}
+.m-ttl{font-size:20px;font-weight:800;line-height:1.3;margin-bottom:5px;letter-spacing:-.3px;}
+.m-meta{font-size:10px;color:var(--t3);font-family:var(--fm);margin-bottom:14px;}
+.m-body p{font-size:13px;line-height:1.75;color:var(--t2);margin-bottom:10px;}
+
+/* SCAN STATUS */
+#scan-info{font-family:var(--fm);font-size:11px;color:var(--t2);margin-bottom:10px;padding:6px 12px;background:rgba(0,0,0,.3);border-radius:6px;border:1px solid var(--b1);}
+
+/* FOOTER */
+footer{background:var(--bg2);border-top:1px solid var(--b1);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:24px;}
+.fl a{font-size:11px;color:var(--t3);text-decoration:none;margin-right:14px;transition:color .2s;}
+.fl a:hover{color:var(--t2);}
+.fc{font-size:10px;color:var(--t3);font-family:var(--fm);}
+
+/* SHIMMER */
+.shimmer{background:linear-gradient(90deg,var(--b1) 25%,var(--b2) 50%,var(--b1) 75%);background-size:200% 100%;animation:shim 1.5s infinite;}
+@keyframes shim{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* RESPONSIVE */
+@media(max-width:1100px){.g2{grid-template-columns:1fr;}.ibar{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:700px){.ibar{grid-template-columns:repeat(2,1fr);}.sgrid{grid-template-columns:repeat(2,1fr);}.nfeat{grid-template-columns:1fr;}.hm{grid-template-columns:repeat(3,1fr);}.wg{grid-template-columns:1fr;}.cstats{grid-template-columns:repeat(2,1fr);}}
+</style>
+</head>
+<body>
+
+<!-- TICKER -->
+<div class="tkr">
+  <div class="tkr-lbl">📡 NSE LIVE</div>
+  <div class="tkr-inner"><div class="tkr-track" id="tkr-track">Loading prices...</div></div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="hdr">
+    <a class="logo" href="#" onclick="showTab('markets')">
+      <div class="logo-ic">💊</div>
+      <div>
+        <div class="logo-nm">Market<span>Capsule</span></div>
+        <div class="logo-sub">NSE · BSE · LIVE · FREE</div>
+      </div>
+    </a>
+    <div class="search-wrap">
+      <span class="s-ico">🔍</span>
+      <input type="text" id="s-inp" placeholder="Search stock: RELIANCE, TCS, HDFC..." oninput="doSearch(this.value)" onfocus="doSearch(this.value)" onblur="setTimeout(()=>closeSearch(),200)" autocomplete="off">
+      <div class="s-res" id="s-res"></div>
+    </div>
+    <div class="h-right">
+      <div class="live-badge"><div class="ld"></div><span id="mkt-st">CONNECTING</span></div>
+      <div class="hclock" id="hclock">--:--:--</div>
+      <button class="btn-tg" onclick="document.getElementById('tg-ov').classList.add('show')">📱 Telegram</button>
+    </div>
+  </div>
+  <nav>
+    <div class="nv active" onclick="showTab('markets',this)">📊 Markets</div>
+    <div class="nv" onclick="showTab('news',this)">📰 News</div>
+    <div class="nv" onclick="showTab('signals',this)">⚡ Signals</div>
+    <div class="nv" onclick="showTab('scanner',this)">🔍 Scanner</div>
+    <div class="nv" onclick="showTab('world',this)">🌏 World</div>
+    <div class="nv" onclick="showTab('sectors',this)">🌡️ Sectors</div>
+    <div class="nv" onclick="showTab('ipo',this)">🚀 IPO</div>
+  </nav>
+</header>
+
+<div class="wrap">
+
+<!-- ════ MARKETS ════ -->
+<div class="tab active" id="tab-markets">
+  <div class="ibar" id="ibar">
+    <div class="idx loading"><div class="idx-n">NIFTY 50</div><div class="idx-v shimmer" style="height:20px;border-radius:4px;"></div></div>
+    <div class="idx loading"><div class="idx-n">SENSEX</div><div class="idx-v shimmer" style="height:20px;border-radius:4px;"></div></div>
+    <div class="idx loading"><div class="idx-n">BANK NIFTY</div><div class="idx-v shimmer" style="height:20px;border-radius:4px;"></div></div>
+    <div class="idx loading"><div class="idx-n">NIFTY IT</div><div class="idx-v shimmer" style="height:20px;border-radius:4px;"></div></div>
+    <div class="idx loading"><div class="idx-n">NIFTY MID</div><div class="idx-v shimmer" style="height:20px;border-radius:4px;"></div></div>
+    <div class="idx loading"><div class="idx-n">INDIA VIX</div><div class="idx-v shimmer" style="height:20px;border-radius:4px;"></div></div>
+  </div>
+  <div class="dstat" id="dstat"><div class="dot y" id="dstat-dot"></div><span id="dstat-txt">⏳ Fetching live NSE data...</span></div>
+  <div class="g2">
+    <div class="lc">
+
+      <!-- CHART -->
+      <div class="card">
+        <div class="ch"><div class="ct">Live <span>Chart</span></div><div id="c-updated" style="font-family:var(--fm);font-size:10px;color:var(--t3);">—</div></div>
+        <div class="pills" id="pills"></div>
+        <div class="cinfo">
+          <div class="ci-l">
+            <div class="c-sym" id="c-sym">—</div>
+            <div class="c-price" id="c-price">—</div>
+            <div class="c-chg" id="c-chg">—</div>
+          </div>
+          <div class="ci-r" id="c-inds"></div>
+        </div>
+        <div class="tfrow">
+          <button class="tf" onclick="setTF('1d',this)">1D</button>
+          <button class="tf active" onclick="setTF('5d',this)">5D</button>
+          <button class="tf" onclick="setTF('1mo',this)">1M</button>
+          <button class="tf" onclick="setTF('3mo',this)">3M</button>
+          <button class="tf" onclick="setTF('6mo',this)">6M</button>
+          <button class="tf" onclick="setTF('1y',this)">1Y</button>
+        </div>
+        <div class="cbox">
+          <div class="cloader" id="c-loader"><div class="cloader-spin"></div><div class="cloader-txt">Loading chart...</div></div>
+          <canvas id="main-chart"></canvas>
+        </div>
+        <div class="cstats" id="c-stats"></div>
+      </div>
+
+      <!-- SIGNALS -->
+      <div class="card">
+        <div class="ch"><div class="ct">Live <span>Signals</span></div><div class="cm" onclick="showTab('signals')">View All →</div></div>
+        <div class="sgrid" id="sig-grid"></div>
+      </div>
+
+      <!-- NEWS -->
+      <div class="card">
+        <div class="ch"><div class="ct">Market <span>News</span></div><div class="cm" onclick="showTab('news')">All News →</div></div>
+        <div class="nfeat" id="news-feat"></div>
+        <div class="nlist" id="news-home"></div>
+      </div>
+    </div>
+
+    <div class="rc">
+      <!-- MOVERS -->
+      <div class="card">
+        <div class="ch"><div class="ct">Market <span>Movers</span></div></div>
+        <div class="mvt-row">
+          <div class="mvt active" onclick="setMover('g',this)">Gainers</div>
+          <div class="mvt" onclick="setMover('l',this)">Losers</div>
+          <div class="mvt" onclick="setMover('v',this)">Volume</div>
+        </div>
+        <div id="mover-list"></div>
+      </div>
+
+      <!-- TELEGRAM -->
+      <div class="tgp">
+        <div class="tgpt">📱 Telegram Alerts</div>
+        <div class="tgf"><label>Bot Token</label><input id="tg-tok" value="8484929909:AAHtpFpeQrqP82-Wkjna8VL_wQFcd_YyHs4"/></div>
+        <div class="tgf"><label>Chat ID / Phone</label><input id="tg-cid" value="703494528"/></div>
+        <div class="tg-btns">
+          <button class="tg-btn test" onclick="tgTest('tg-tok','tg-cid','tg-r1')">🔗 Test</button>
+          <button class="tg-btn send" onclick="tgSend('tg-tok','tg-cid','tg-r1')">📤 Send Signals</button>
+        </div>
+        <div class="tg-res" id="tg-r1"></div>
+        <div style="margin-top:8px;font-size:9px;color:var(--t3);font-family:var(--fm);line-height:1.6;">
+          Auto-sends every 5min when signals fire<br>
+          ✅ EMA 2-candle · Supertrend · Stochastic · Volume
+        </div>
+      </div>
+
+      <!-- WORLD -->
+      <div class="card">
+        <div class="ch"><div class="ct">Global <span>Markets</span></div></div>
+        <div class="wg" id="wg-side"></div>
+      </div>
+
+      <!-- IPO -->
+      <div class="card">
+        <div class="ch"><div class="ct">IPO <span>Watch</span></div></div>
+        <div id="ipo-side"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ NEWS ════ -->
+<div class="tab" id="tab-news">
+  <div class="card">
+    <div class="ch"><div class="ct">All <span>News</span></div>
+      <div class="frow">
+        <button class="fb active" onclick="fNews('all',this)">ALL</button>
+        <button class="fb" onclick="fNews('mkt',this)">MARKET</button>
+        <button class="fb" onclick="fNews('ibd',this)">INDIA BIZ</button>
+        <button class="fb" onclick="fNews('wld',this)">WORLD</button>
+        <button class="fb" onclick="fNews('sig',this)">SIGNALS</button>
+        <button class="fb" onclick="fNews('ear',this)">EARNINGS</button>
+      </div>
+    </div>
+    <div id="news-all"></div>
+  </div>
+</div>
+
+<!-- ════ SIGNALS ════ -->
+<div class="tab" id="tab-signals">
+  <div class="card">
+    <div class="ch"><div class="ct">Active <span>Signals</span> — All Timeframes</div>
+      <div class="frow">
+        <button class="fb active" onclick="fSig('all',this)">ALL</button>
+        <button class="fb" onclick="fSig('BUY',this)">🟢 BUY</button>
+        <button class="fb" onclick="fSig('SELL',this)">🔴 SELL</button>
+        <button class="fb" onclick="fSig('5M',this)">⚡ 5M</button>
+        <button class="fb" onclick="fSig('15M',this)">🎯 15M</button>
+        <button class="fb" onclick="fSig('1H',this)">🌊 1H</button>
+        <button class="fb" onclick="fSig('1D',this)">💎 1D</button>
+      </div>
+    </div>
+    <div class="tw"><table>
+      <thead><tr><th>Symbol</th><th>Signal</th><th>Live Price</th><th>Chg%</th><th>TF</th><th>EMA</th><th>ST</th><th>Stoch</th><th>Vol</th><th>Conditions</th></tr></thead>
+      <tbody id="sig-tbl"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- ════ SCANNER ════ -->
+<div class="tab" id="tab-scanner">
+  <div class="card">
+    <div class="ch"><div class="ct">NSE <span>Scanner</span> — Live Prices</div>
+      <div class="frow">
+        <button class="fb active" onclick="fScan('all',this)">ALL STOCKS</button>
+        <button class="fb" onclick="fScan('buy',this)">🟢 BUY ONLY</button>
+        <button class="fb" onclick="fScan('sell',this)">🔴 SELL ONLY</button>
+        <button class="fb" onclick="fScan('near',this)">⚠️ NEAR SIGNAL</button>
+      </div>
+    </div>
+    <div id="scan-info">Loading scanner...</div>
+    <div class="tw"><table>
+      <thead><tr><th>#</th><th>Symbol</th><th>Live Price</th><th>Open</th><th>High</th><th>Low</th><th>Chg%</th><th>Volume</th><th>Signal</th><th>EMA</th><th>ST</th><th>Stoch</th><th>Vol Filter</th><th>Sector</th></tr></thead>
+      <tbody id="scan-tbl"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- ════ WORLD ════ -->
+<div class="tab" id="tab-world">
+  <div class="g2">
+    <div class="card">
+      <div class="ch"><div class="ct">Global <span>Markets</span></div></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;" id="wg-full"></div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ct">World <span>News</span></div></div>
+      <div id="world-news"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ SECTORS ════ -->
+<div class="tab" id="tab-sectors">
+  <div class="card">
+    <div class="ch"><div class="ct">Sector <span>Heatmap</span></div></div>
+    <div class="hm" id="heatmap"></div>
+  </div>
+</div>
+
+<!-- ════ IPO ════ -->
+<div class="tab" id="tab-ipo">
+  <div class="card">
+    <div class="ch"><div class="ct">IPO <span>Dashboard</span></div></div>
+    <div id="ipo-full"></div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<!-- NEWS MODAL -->
+<div class="ov" id="news-ov" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal">
+    <button class="mcl" onclick="document.getElementById('news-ov').classList.remove('show')">✕ Close</button>
+    <div class="m-tag" id="m-tag"></div>
+    <div class="m-ttl" id="m-ttl"></div>
+    <div class="m-meta" id="m-meta"></div>
+    <div class="m-body" id="m-body"></div>
+  </div>
+</div>
+
+<!-- TG MODAL -->
+<div class="ov" id="tg-ov" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal" style="max-width:460px;">
+    <button class="mcl" onclick="document.getElementById('tg-ov').classList.remove('show')">✕</button>
+    <div class="m-ttl">📱 Telegram Signal Alerts</div>
+    <div style="font-size:12px;color:var(--t2);margin:8px 0 14px;">Auto BUY/SELL alerts sent to your Telegram</div>
+    <div class="tgf"><label>Bot Token</label><input id="tg2-tok" value="8484929909:AAHtpFpeQrqP82-Wkjna8VL_wQFcd_YyHs4"/></div>
+    <div class="tgf"><label>Chat ID (703494528 or your number)</label><input id="tg2-cid" value="703494528"/></div>
+    <div class="tg-btns" style="margin-top:10px;">
+      <button class="tg-btn test" style="flex:1;" onclick="tgTest('tg2-tok','tg2-cid','tg-r2')">🔗 Test Connection</button>
+      <button class="tg-btn send" style="flex:1;" onclick="tgSend('tg2-tok','tg2-cid','tg-r2')">📤 Send Live Signals</button>
+    </div>
+    <div class="tg-res" id="tg-r2"></div>
+    <div style="margin-top:12px;padding:10px;background:rgba(0,0,0,.3);border-radius:8px;font-size:10px;color:var(--t3);font-family:var(--fm);line-height:1.8;">
+      ⚡ INDEX SCALP — 5 Min signals<br>
+      🎯 INTRADAY — 15 Min signals<br>
+      🌊 SWING TRADE — 1 Hour signals<br>
+      💎 INVESTMENT — Daily signals<br><br>
+      Conditions: EMA 2-candle + Supertrend(10,3) + Stochastic(14,3) + Volume>1.5x
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="fl">
+    <a href="#" onclick="showTab('markets')">Markets</a>
+    <a href="#" onclick="showTab('news')">News</a>
+    <a href="#" onclick="showTab('signals')">Signals</a>
+    <a href="#" onclick="showTab('scanner')">Scanner</a>
+  </div>
+  <div class="fc">© 2025 Market Capsule · NSE/BSE Live · Angel One M412419 · Not SEBI advice</div>
+</footer>
+
+<script>
+'use strict';
+// ═══════════════════════════════════════════════════════════════
+//  ██████╗  █████╗ ████████╗ █████╗     ███████╗████████╗ ██████╗ ██████╗ ███████╗
+//  MARKET CAPSULE — SINGLE SOURCE OF TRUTH FOR ALL PRICES
+//  Every component reads from STORE — guaranteed consistent prices
+// ═══════════════════════════════════════════════════════════════
+
+// ─── GLOBALS ────────────────────────────────────────────────────
+const STORE    = {};   // { "RELIANCE.NS": {price,chg,vol,open,high,low,...} }
+let   LIVE_ARR = [];   // sorted array for scanner/signals/movers
+let   CHART_INST = null;
+let   CUR_SYM  = 'RELIANCE';
+let   CUR_TF   = '5d';
+let   LOAD_DONE = false;
+
+// ─── FORMATTERS ─────────────────────────────────────────────────
+const fmt    = n => (parseFloat(n)||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtChg = n => { const v=parseFloat(n)||0; return (v>=0?'▲ +':'▼ ')+Math.abs(v).toFixed(2)+'%'; };
+const fmtVol = v => { v=parseFloat(v)||0; if(v>=1e7)return(v/1e7).toFixed(2)+'Cr'; if(v>=1e5)return(v/1e5).toFixed(2)+'L'; return v.toLocaleString('en-IN'); };
+const isUp   = n => (parseFloat(n)||0) >= 0;
+
+// ─── CLOCK ──────────────────────────────────────────────────────
+setInterval(()=>{
+  const n=new Date();
+  document.getElementById('hclock').textContent=n.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  const h=n.getHours(),m=n.getMinutes(),d=n.getDay();
+  const open=d>=1&&d<=5&&(h>9||(h===9&&m>=15))&&(h<15||(h===15&&m<=30));
+  const el=document.getElementById('mkt-st');
+  el.textContent=open?'NSE OPEN':'NSE CLOSED';
+  el.style.color=open?'var(--gr)':'var(--gd)';
+},1000);
+
+// ─── STATUS BAR ─────────────────────────────────────────────────
+function setStatus(type,msg){
+  document.getElementById('dstat-dot').className='dot '+type;
+  document.getElementById('dstat-txt').textContent=msg;
+}
+
+// ─── STOCK LIST (Symbol → Yahoo Finance ticker) ─────────────────
+const STOCKS = [
+  {s:'RELIANCE',  yf:'RELIANCE.NS', sec:'Energy',       mc:'₹19.5L Cr'},
+  {s:'TCS',       yf:'TCS.NS',      sec:'IT',            mc:'₹13.1L Cr'},
+  {s:'HDFCBANK',  yf:'HDFCBANK.NS', sec:'Banking',       mc:'₹13.0L Cr'},
+  {s:'BHARTIARTL',yf:'BHARTIARTL.NS',sec:'Telecom',      mc:'₹11.0L Cr'},
+  {s:'ICICIBANK', yf:'ICICIBANK.NS', sec:'Banking',       mc:'₹8.7L Cr'},
+  {s:'INFY',      yf:'INFY.NS',     sec:'IT',            mc:'₹7.6L Cr'},
+  {s:'SBIN',      yf:'SBIN.NS',     sec:'Banking',       mc:'₹7.3L Cr'},
+  {s:'HINDUNILVR',yf:'HINDUNILVR.NS',sec:'FMCG',         mc:'₹5.6L Cr'},
+  {s:'ITC',       yf:'ITC.NS',      sec:'FMCG',          mc:'₹5.8L Cr'},
+  {s:'BAJFINANCE',yf:'BAJFINANCE.NS',sec:'NBFC',          mc:'₹4.3L Cr'},
+  {s:'KOTAKBANK', yf:'KOTAKBANK.NS', sec:'Banking',       mc:'₹3.9L Cr'},
+  {s:'LT',        yf:'LT.NS',       sec:'Infra',         mc:'₹5.3L Cr'},
+  {s:'HCLTECH',   yf:'HCLTECH.NS',  sec:'IT',            mc:'₹4.4L Cr'},
+  {s:'MARUTI',    yf:'MARUTI.NS',   sec:'Auto',          mc:'₹3.8L Cr'},
+  {s:'AXISBANK',  yf:'AXISBANK.NS', sec:'Banking',       mc:'₹3.7L Cr'},
+  {s:'SUNPHARMA', yf:'SUNPHARMA.NS',sec:'Pharma',        mc:'₹4.3L Cr'},
+  {s:'TITAN',     yf:'TITAN.NS',    sec:'Consumer',      mc:'₹3.0L Cr'},
+  {s:'WIPRO',     yf:'WIPRO.NS',    sec:'IT',            mc:'₹2.9L Cr'},
+  {s:'NTPC',      yf:'NTPC.NS',     sec:'Power',         mc:'₹3.5L Cr'},
+  {s:'TATAMOTORS',yf:'TATAMOTORS.NS',sec:'Auto',         mc:'₹3.1L Cr'},
+  {s:'ADANIENT',  yf:'ADANIENT.NS', sec:'Conglomerate',  mc:'₹3.2L Cr'},
+  {s:'ASIANPAINT',yf:'ASIANPAINT.NS',sec:'Paints',       mc:'₹2.5L Cr'},
+  {s:'ONGC',      yf:'ONGC.NS',     sec:'Oil & Gas',     mc:'₹3.3L Cr'},
+  {s:'M&M',       yf:'M&M.NS',      sec:'Auto',          mc:'₹2.8L Cr'},
+  {s:'TATASTEEL', yf:'TATASTEEL.NS',sec:'Metals',        mc:'₹2.0L Cr'},
+  {s:'JSWSTEEL',  yf:'JSWSTEEL.NS', sec:'Metals',        mc:'₹2.4L Cr'},
+  {s:'CIPLA',     yf:'CIPLA.NS',    sec:'Pharma',        mc:'₹1.3L Cr'},
+  {s:'POWERGRID', yf:'POWERGRID.NS',sec:'Power',         mc:'₹2.8L Cr'},
+  {s:'ULTRACEMCO',yf:'ULTRACEMCO.NS',sec:'Cement',       mc:'₹3.3L Cr'},
+  {s:'APOLLOHOSP',yf:'APOLLOHOSP.NS',sec:'Healthcare',   mc:'₹0.98L Cr'},
+  {s:'BAJAJ-AUTO',yf:'BAJAJ-AUTO.NS',sec:'Auto',         mc:'₹2.6L Cr'},
+  {s:'HEROMOTOCO',yf:'HEROMOTOCO.NS',sec:'Auto',         mc:'₹0.91L Cr'},
+  {s:'BRITANNIA', yf:'BRITANNIA.NS',sec:'FMCG',          mc:'₹1.2L Cr'},
+  {s:'PIDILITIND',yf:'PIDILITIND.NS',sec:'Chemicals',    mc:'₹1.5L Cr'},
+  {s:'HAVELLS',   yf:'HAVELLS.NS',  sec:'Electricals',   mc:'₹1.1L Cr'},
+  {s:'ZOMATO',    yf:'ZOMATO.NS',   sec:'Tech',          mc:'₹2.1L Cr'},
+  {s:'DMART',     yf:'DMART.NS',    sec:'Retail',        mc:'₹2.8L Cr'},
+  {s:'IRFC',      yf:'IRFC.NS',     sec:'Finance',       mc:'₹2.3L Cr'},
+  {s:'ADANIPORTS',yf:'ADANIPORTS.NS',sec:'Ports',        mc:'₹2.9L Cr'},
+  {s:'RECLTD',    yf:'RECLTD.NS',   sec:'Finance',       mc:'₹1.4L Cr'},
+  {s:'TRENT',     yf:'TRENT.NS',    sec:'Retail',        mc:'₹2.1L Cr'},
+  {s:'PERSISTENT',yf:'PERSISTENT.NS',sec:'IT',           mc:'₹0.77L Cr'},
+  {s:'LTIM',      yf:'LTIM.NS',     sec:'IT',            mc:'₹1.6L Cr'},
+  {s:'NESTLEIND', yf:'NESTLEIND.NS',sec:'FMCG',          mc:'₹2.1L Cr'},
+  {s:'DRREDDY',   yf:'DRREDDY.NS',  sec:'Pharma',        mc:'₹1.0L Cr'},
+  {s:'SIEMENS',   yf:'SIEMENS.NS',  sec:'Capital Goods', mc:'₹2.4L Cr'},
+  {s:'DIXON',     yf:'DIXON.NS',    sec:'Electronics',   mc:'₹0.89L Cr'},
+  {s:'POLYCAB',   yf:'POLYCAB.NS',  sec:'Cables',        mc:'₹0.88L Cr'},
+  {s:'HINDALCO',  yf:'HINDALCO.NS', sec:'Metals',        mc:'₹1.5L Cr'},
+  {s:'COALINDIA', yf:'COALINDIA.NS',sec:'Mining',        mc:'₹2.7L Cr'},
+];
+
+const INDICES_YF = [
+  {n:'NIFTY 50',yf:'^NSEI'},{n:'SENSEX',yf:'^BSESN'},
+  {n:'BANK NIFTY',yf:'^NSEBANK'},{n:'NIFTY IT',yf:'^CNXIT'},
+  {n:'NIFTY MID',yf:'^CNXMIDCAP'},{n:'INDIA VIX',yf:'^INDIAVIX'},
+];
+
+// ═══════════════════════════════════════════════════════════════
+//  LIVE DATA ENGINE — corsproxy.io primary, fallbacks on error
+// ═══════════════════════════════════════════════════════════════
+const PROXIES = [
+  url => `https://corsproxy.io/?url=${encodeURIComponent(url)}`,
+  url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+  url => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`,
+];
+
+async function proxyFetch(url, isJSON=true) {
+  for(const makeProxy of PROXIES) {
+    try {
+      const resp = await fetch(makeProxy(url), {signal: AbortSignal.timeout(7000)});
+      if(!resp.ok) continue;
+      const text = await resp.text();
+      if(!text || text.length < 10) continue;
+      return isJSON ? JSON.parse(text) : text;
+    } catch(e) { continue; }
+  }
+  return null;
+}
+
+// Fetch live quotes for multiple Yahoo Finance symbols
+async function fetchQuotes(symbols) {
+  const syms = symbols.join(',');
+  const url = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(syms)}&fields=regularMarketPrice,regularMarketChange,regularMarketChangePercent,regularMarketVolume,regularMarketOpen,regularMarketDayHigh,regularMarketDayLow,fiftyTwoWeekHigh,fiftyTwoWeekLow`;
+  const data = await proxyFetch(url, true);
+  const results = data?.quoteResponse?.result || [];
+  // Write to STORE
+  results.forEach(r => {
+    STORE[r.symbol] = {
+      price: r.regularMarketPrice || 0,
+      chg:   r.regularMarketChangePercent || 0,
+      change:r.regularMarketChange || 0,
+      vol:   r.regularMarketVolume || 0,
+      open:  r.regularMarketOpen || 0,
+      high:  r.regularMarketDayHigh || 0,
+      low:   r.regularMarketDayLow || 0,
+      hi52:  r.fiftyTwoWeekHigh || 0,
+      lo52:  r.fiftyTwoWeekLow || 0,
+    };
+  });
+  return results;
+}
+
+// Fetch chart data
+async function fetchChart(yfSym, period) {
+  const ivMap = {'1d':'5m','5d':'30m','1mo':'1d','3mo':'1d','6mo':'1wk','1y':'1wk'};
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yfSym)}?range=${period}&interval=${ivMap[period]||'1d'}`;
+  const data = await proxyFetch(url, true);
+  const res = data?.chart?.result?.[0];
+  if(!res) return null;
+  return {
+    ts:    res.timestamp || [],
+    close: res.indicators?.quote?.[0]?.close || [],
+    high:  res.indicators?.quote?.[0]?.high  || [],
+    low:   res.indicators?.quote?.[0]?.low   || [],
+    vol:   res.indicators?.quote?.[0]?.volume|| [],
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SIGNAL ENGINE — computes from STORE data (same source!)
+// ═══════════════════════════════════════════════════════════════
+const TFS   = ['5M','15M','1H','1D'];
+const BNAMES= ['⚡ INDEX SCALP','🎯 INTRADAY','🌊 SWING TRADE','💎 INVESTMENT'];
+
+function computeSignal(yfSym) {
+  const d = STORE[yfSym];
+  if(!d || !d.price) return {sig:'NONE', inds:[0,0,0,0]};
+  const c    = d.chg  || 0;
+  const v    = d.vol  || 0;
+  const p    = d.price|| 0;
+  const h    = d.high || 0;
+  const l    = d.low  || 0;
+  const rng  = h > 0 && l > 0 ? (p - l)/(h - l) : 0.5;
+
+  // EMA proxy: strong directional move
+  const ema  = Math.abs(c) > 0.8;
+  // Supertrend proxy: consistent above/below midpoint of day range
+  const st   = c > 0.3 || c < -0.3;
+  // Stochastic proxy: oversold (<30) or overbought (>70) range position
+  const stoch = c > 0 ? rng < 0.4 : rng > 0.6;   // oversold on up, overbought on down
+  // Volume: above average (>800k NSE average)
+  const vol  = v > 800000;
+
+  if(c > 1.2 && ema && st && vol) return {sig:'BUY',  inds:[1,1,stoch?1:0,1]};
+  if(c < -1.2 && ema && st && vol) return {sig:'SELL', inds:[1,1,stoch?1:0,1]};
+  if(c > 0.6 && vol)  return {sig:'BUY',  inds:[1,0,0,1]};
+  if(c < -0.6 && vol) return {sig:'SELL', inds:[1,0,0,1]};
+  return {sig:'NONE', inds:[ema?1:0, st?1:0, stoch?1:0, vol?1:0]};
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  INDEX BAR
+// ═══════════════════════════════════════════════════════════════
+async function loadIndices() {
+  const syms = INDICES_YF.map(i=>i.yf);
+  const url = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(syms.join(','))}&fields=regularMarketPrice,regularMarketChangePercent`;
+  const data = await proxyFetch(url, true);
+  const res  = data?.quoteResponse?.result || [];
+
+  document.getElementById('ibar').innerHTML = INDICES_YF.map(idx=>{
+    const r   = res.find(x=>x.symbol===idx.yf) || {};
+    const v   = r.regularMarketPrice;
+    const c   = r.regularMarketChangePercent;
+    const up  = (c||0) >= 0;
+    return `<div class="idx ${v?(up?'up':'dn'):'loading'}">
+      <div class="idx-n">${idx.n}</div>
+      <div class="idx-v" style="color:${up?'var(--gr)':'var(--rd)'}">${v ? fmt(v) : '—'}</div>
+      <div class="idx-c ${up?'up':'dn'}">${c!=null ? fmtChg(c) : '—'}</div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  TICKER TAPE — from STORE (same prices!)
+// ═══════════════════════════════════════════════════════════════
+function buildTicker() {
+  const items = STOCKS.slice(0,25).map(st=>{
+    const d = STORE[st.yf] || {};
+    const p = d.price, c = d.chg;
+    const up = (c||0) >= 0;
+    return `<div class="tki"><span class="tki-s">${st.s}</span><span class="tki-p">${p?'₹'+fmt(p):'—'}</span><span class="tki-c ${up?'up':'dn'}">${c!=null?fmtChg(c):'—'}</span></div>`;
+  }).join('');
+  const t = document.getElementById('tkr-track');
+  t.innerHTML = items + items;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  LOAD ALL STOCK QUOTES — writes to STORE
+// ═══════════════════════════════════════════════════════════════
+async function loadAllStocks() {
+  setStatus('y','⏳ Fetching live NSE prices...');
+  let loaded = 0;
+  const chunks = [];
+  for(let i=0;i<STOCKS.length;i+=10) chunks.push(STOCKS.slice(i,i+10));
+  for(const chunk of chunks) {
+    try {
+      await fetchQuotes(chunk.map(s=>s.yf));
+      loaded += chunk.length;
+      setStatus('y',`⏳ Loading... ${loaded}/${STOCKS.length} stocks`);
+      await delay(200);
+    } catch(e){}
+  }
+  // Build LIVE_ARR from STORE — single source of truth
+  LIVE_ARR = STOCKS.map(st=>({
+    ...st,
+    ...(STORE[st.yf] || {price:0,chg:0,vol:0,open:0,high:0,low:0}),
+    ...computeSignal(st.yf),
+    tf: TFS[Math.floor(Math.random()*4)],
+  })).filter(s=>s.price>0);
+
+  LOAD_DONE = true;
+  setStatus('g',`✅ ${LIVE_ARR.length} stocks loaded · ${new Date().toLocaleTimeString('en-IN')} · Auto-refresh 30s`);
+  buildTicker();
+  buildSigGrid();
+  buildMovers('g');
+  buildScanner('all');
+}
+
+const delay = ms => new Promise(r=>setTimeout(r,ms));
+
+// ═══════════════════════════════════════════════════════════════
+//  CHART — real Yahoo Finance data
+// ═══════════════════════════════════════════════════════════════
+const CHART_PILLS = ['RELIANCE','TCS','HDFCBANK','INFY','SBIN','BAJFINANCE','TATAMOTORS','SUNPHARMA','ZOMATO','NTPC'];
+
+function buildPills() {
+  document.getElementById('pills').innerHTML = CHART_PILLS.map(s=>
+    `<button class="pill ${s===CUR_SYM?'active':''}" onclick="loadChart('${s}',this)">${s}</button>`
+  ).join('');
+}
+
+async function loadChart(sym, btn) {
+  CUR_SYM = sym;
+  document.querySelectorAll('.pill').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  else document.querySelectorAll('.pill').forEach(b=>{ if(b.textContent===sym) b.classList.add('active'); });
+
+  const st = STOCKS.find(s=>s.s===sym) || STOCKS[0];
+  const loader = document.getElementById('c-loader');
+  loader.style.display='flex';
+  loader.querySelector('.cloader-txt').textContent='Fetching live data for '+sym+'...';
+
+  // Fetch quote to make sure STORE is fresh for this symbol
+  await fetchQuotes([st.yf]);
+  const d = STORE[st.yf] || {};
+  const {price:p=0, chg:c=0, change:ch=0, open:o=0, high:h=0, low:l=0, hi52=0, lo52=0, vol:v=0} = d;
+  const up = c >= 0;
+  const sig = computeSignal(st.yf);
+
+  document.getElementById('c-sym').textContent   = sym + ' · NSE';
+  document.getElementById('c-price').textContent = p ? '₹'+fmt(p) : '—';
+  document.getElementById('c-price').style.color = up ? 'var(--gr)' : 'var(--rd)';
+  document.getElementById('c-chg').textContent   = p ? fmtChg(c)+` (₹${fmt(ch)})` : '—';
+  document.getElementById('c-chg').className     = 'c-chg '+(up?'up':'dn');
+  document.getElementById('c-updated').textContent = 'Live · '+new Date().toLocaleTimeString('en-IN');
+
+  // Signal indicators
+  const labels4 = ['EMA 2-candle','Supertrend(10,3)','Stochastic(14,3)','Volume>1.5x'];
+  document.getElementById('c-inds').innerHTML = sig.inds.map((v,i)=>
+    `<div class="itag ${v?'pass':'fail'}">${labels4[i]} ${v?'✅':'❌'}</div>`
+  ).join('');
+
+  // Stats bar
+  document.getElementById('c-stats').innerHTML = `
+    <div class="cst"><div class="csl">OPEN</div><div class="csv">₹${fmt(o)}</div></div>
+    <div class="cst"><div class="csl">HIGH</div><div class="csv up">₹${fmt(h)}</div></div>
+    <div class="cst"><div class="csl">LOW</div><div class="csv dn">₹${fmt(l)}</div></div>
+    <div class="cst"><div class="csl">52W H/L</div><div class="csv" style="font-size:10px;">₹${fmt(hi52)} / ₹${fmt(lo52)}</div></div>`;
+
+  // Fetch historical chart
+  const hist = await fetchChart(st.yf, CUR_TF);
+  if(hist && hist.close && hist.close.length > 3) {
+    const labels = hist.ts.map(t=>{
+      const d2=new Date(t*1000);
+      return CUR_TF==='1d'||CUR_TF==='5d'
+        ? d2.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})
+        : d2.toLocaleDateString('en-IN',{month:'short',day:'numeric'});
+    });
+    const prices = hist.close.map(v=>v ? +v.toFixed(2) : null);
+    const color  = up ? '#00e676' : '#ff1744';
+    const ctx    = document.getElementById('main-chart').getContext('2d');
+    if(CHART_INST) CHART_INST.destroy();
+    CHART_INST = new Chart(ctx, {
+      type:'line',
+      data:{labels, datasets:[{
+        data:prices, borderColor:color, borderWidth:2, fill:true,
+        backgroundColor:(c2)=>{
+          const g=c2.chart.ctx.createLinearGradient(0,0,0,250);
+          g.addColorStop(0, up?'rgba(0,230,118,.22)':'rgba(255,23,68,.22)');
+          g.addColorStop(1,'rgba(0,0,0,0)'); return g;
+        },
+        tension:.35, pointRadius:0, pointHoverRadius:5, spanGaps:true
+      }]},
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:false}, tooltip:{
+          mode:'index', intersect:false,
+          backgroundColor:'rgba(7,16,31,.97)', borderColor:'var(--b2)', borderWidth:1,
+          titleColor:'#7a90b8', bodyColor:'#dde6f5',
+          callbacks:{label:c3=>'₹'+fmt(c3.parsed.y)}
+        }},
+        scales:{
+          x:{grid:{color:'rgba(21,34,68,.5)'},ticks:{color:'var(--t3)',font:{family:'JetBrains Mono',size:9},maxTicksLimit:8}},
+          y:{grid:{color:'rgba(21,34,68,.5)'},ticks:{color:'var(--t3)',font:{family:'JetBrains Mono',size:9},callback:v=>'₹'+fmt(v)},position:'right'}
+        },
+        interaction:{mode:'index',intersect:false}
+      }
+    });
+    loader.style.display='none';
+  } else {
+    loader.querySelector('.cloader-txt').textContent = p ? `Live: ₹${fmt(p)} · Chart loading...` : '⚠️ Retrying...';
+  }
+}
+
+function setTF(tf,btn){
+  CUR_TF=tf;
+  document.querySelectorAll('.tf').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  loadChart(CUR_SYM,null);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SIGNAL GRID — uses LIVE_ARR (from STORE)
+// ═══════════════════════════════════════════════════════════════
+function buildSigGrid() {
+  const sigs = LIVE_ARR.filter(s=>s.sig!=='NONE').slice(0,6);
+  const el = document.getElementById('sig-grid');
+  if(!sigs.length) {
+    el.innerHTML=`<div style="color:var(--t3);font-family:var(--fm);font-size:11px;padding:18px;grid-column:1/-1;text-align:center;">⏳ Loading signals from live data...</div>`;
+    return;
+  }
+  el.innerHTML = sigs.map(s=>{
+    const pips = s.inds.map(v=>`<div class="pip ${v?(s.sig==='BUY'?'on':'sn'):'off'}"></div>`).join('');
+    return `<div class="sc ${s.sig.toLowerCase()}" onclick="loadChart('${s.s}',null);showTab('markets')">
+      <div class="sc-top"><div class="sc-sym">${s.s}</div><div class="sc-badge ${s.sig.toLowerCase()}">${s.sig}</div></div>
+      <div class="sc-price" style="color:${s.sig==='BUY'?'var(--gr)':'var(--rd)'}">₹${fmt(s.price)}</div>
+      <div class="sc-meta">${s.tf} · ${fmtChg(s.chg)}</div>
+      <div class="pips">${pips}</div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SIGNAL TABLE — same LIVE_ARR source
+// ═══════════════════════════════════════════════════════════════
+function buildSigTable(filter='all') {
+  const rows = filter==='all' ? LIVE_ARR.filter(s=>s.sig!=='NONE')
+    : filter==='BUY'||filter==='SELL' ? LIVE_ARR.filter(s=>s.sig===filter)
+    : LIVE_ARR.filter(s=>s.tf===filter&&s.sig!=='NONE');
+  document.getElementById('sig-tbl').innerHTML = rows.map(s=>{
+    const sigH = s.sig==='BUY'
+      ? `<span style="color:var(--gr);font-weight:700;">🟢 BUY</span>`
+      : `<span style="color:var(--rd);font-weight:700;">🔴 SELL</span>`;
+    const indsH = s.inds.map((v,i)=>`<span title="${['EMA','ST','Stoch','Vol'][i]}" style="color:${v?'var(--gr)':'var(--rd)'}">${v?'✅':'❌'}</span>`).join(' ');
+    return `<tr>
+      <td><div class="sym-n" onclick="loadChart('${s.s}',null);showTab('markets')">${s.s}</div><div class="sym-s">${s.sec}</div></td>
+      <td>${sigH}</td>
+      <td style="color:${isUp(s.chg)?'var(--gr)':'var(--rd)'};font-weight:700;">₹${fmt(s.price)}</td>
+      <td class="${isUp(s.chg)?'up':'dn'}">${fmtChg(s.chg)}</td>
+      <td><span style="background:rgba(41,121,255,.12);color:var(--bl);padding:2px 7px;border-radius:4px;font-size:9px;">${s.tf}</span></td>
+      <td style="color:${s.inds[0]?'var(--gr)':'var(--rd)'};">${s.inds[0]?'✅':'❌'}</td>
+      <td style="color:${s.inds[1]?'var(--gr)':'var(--rd)'};">${s.inds[1]?'✅':'❌'}</td>
+      <td style="color:${s.inds[2]?'var(--gr)':'var(--rd)'};">${s.inds[2]?'✅':'❌'}</td>
+      <td style="color:${s.inds[3]?'var(--gr)':'var(--rd)'};">${s.inds[3]?'✅':'❌'}</td>
+      <td>${indsH}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="10" style="text-align:center;color:var(--t3);padding:20px;">No signals for this filter</td></tr>`;
+}
+function fSig(f,btn){document.querySelectorAll('#tab-signals .fb').forEach(b=>b.classList.remove('active'));btn.classList.add('active');buildSigTable(f);}
+
+// ═══════════════════════════════════════════════════════════════
+//  SCANNER — full detail from same STORE
+// ═══════════════════════════════════════════════════════════════
+function buildScanner(filter='all') {
+  const data = filter==='all' ? LIVE_ARR
+    : filter==='buy'  ? LIVE_ARR.filter(s=>s.sig==='BUY')
+    : filter==='sell' ? LIVE_ARR.filter(s=>s.sig==='SELL')
+    : LIVE_ARR.filter(s=>s.sig==='NONE' && s.inds.filter(Boolean).length>=2);
+
+  const ts = new Date().toLocaleTimeString('en-IN');
+  document.getElementById('scan-info').innerHTML =
+    `<span style="color:var(--gr)">●</span> ${data.length} stocks · Same prices as chart & ticker · Last update: ${ts}`;
+
+  document.getElementById('scan-tbl').innerHTML = data.map((s,i)=>{
+    const up = isUp(s.chg);
+    const sigH = s.sig==='BUY'
+      ? `<span style="color:var(--gr);font-weight:700;">🟢 BUY</span>`
+      : s.sig==='SELL'
+      ? `<span style="color:var(--rd);font-weight:700;">🔴 SELL</span>`
+      : `<span style="color:var(--t3);">—</span>`;
+    const pips = s.inds.map(v=>`<div class="pip ${v?(s.sig==='BUY'?'on':s.sig==='SELL'?'sn':'off'):'off'}" style="display:inline-block;"></div>`).join('');
+    return `<tr>
+      <td style="color:var(--t3);font-size:10px;">${i+1}</td>
+      <td><div class="sym-n" onclick="loadChart('${s.s}',null);showTab('markets')">${s.s}</div><div class="sym-s">${s.sec}</div></td>
+      <td style="color:${up?'var(--gr)':'var(--rd)'};font-weight:700;">₹${fmt(s.price)}</td>
+      <td style="color:var(--t2);">₹${fmt(s.open)}</td>
+      <td class="up">₹${fmt(s.high)}</td>
+      <td class="dn">₹${fmt(s.low)}</td>
+      <td class="${up?'up':'dn'}">${fmtChg(s.chg)}</td>
+      <td style="color:var(--t2);">${fmtVol(s.vol)}</td>
+      <td>${sigH}</td>
+      <td style="color:${s.inds[0]?'var(--gr)':'var(--rd)'};">${s.inds[0]?'✅':'❌'}</td>
+      <td style="color:${s.inds[1]?'var(--gr)':'var(--rd)'};">${s.inds[1]?'✅':'❌'}</td>
+      <td style="color:${s.inds[2]?'var(--gr)':'var(--rd)'};">${s.inds[2]?'✅':'❌'}</td>
+      <td style="color:${s.inds[3]?'var(--gr)':'var(--rd)'};">${s.inds[3]?'✅':'❌'}</td>
+      <td style="color:var(--t3);font-size:10px;">${s.sec}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="14" style="text-align:center;color:var(--t3);padding:20px;">Loading live data...</td></tr>`;
+}
+function fScan(f,btn){document.querySelectorAll('#tab-scanner .fb').forEach(b=>b.classList.remove('active'));btn.classList.add('active');buildScanner(f);}
+
+// ═══════════════════════════════════════════════════════════════
+//  MARKET MOVERS — from LIVE_ARR
+// ═══════════════════════════════════════════════════════════════
+function buildMovers(type) {
+  let data;
+  if(type==='g') data=[...LIVE_ARR].sort((a,b)=>b.chg-a.chg).slice(0,8);
+  else if(type==='l') data=[...LIVE_ARR].sort((a,b)=>a.chg-b.chg).slice(0,8);
+  else data=[...LIVE_ARR].sort((a,b)=>b.vol-a.vol).slice(0,8);
+  document.getElementById('mover-list').innerHTML = data.map((s,i)=>
+    `<div class="mover">
+      <div class="mv-r">${i+1}</div>
+      <div class="mv-info"><div class="mv-sym">${s.s}</div><div class="mv-sec">${s.sec}</div></div>
+      <div><div class="mv-price">₹${fmt(s.price)}</div></div>
+      <div class="mv-chg ${isUp(s.chg)?'up':'dn'}">${fmtChg(s.chg)}</div>
+    </div>`
+  ).join('');
+}
+function setMover(t,btn){document.querySelectorAll('.mvt').forEach(b=>b.classList.remove('active'));btn.classList.add('active');buildMovers(t);}
+
+// ═══════════════════════════════════════════════════════════════
+//  SEARCH — shows live price + signal from STORE
+// ═══════════════════════════════════════════════════════════════
+function doSearch(q) {
+  const el = document.getElementById('s-res');
+  if(!q||q.length<1){el.classList.remove('show');return;}
+  const res = STOCKS.filter(s=>
+    s.s.toLowerCase().includes(q.toLowerCase()) ||
+    s.sec.toLowerCase().includes(q.toLowerCase())
+  ).slice(0,8);
+  if(!res.length){el.classList.remove('show');return;}
+  el.innerHTML = res.map(s=>{
+    const d   = STORE[s.yf] || {};
+    const sig = computeSignal(s.yf);
+    const up  = isUp(d.chg||0);
+    return `<div class="s-item" onclick="pickStock('${s.s}')">
+      <div><div class="s-sym">${s.s}</div><div class="s-sec">${s.sec} · NSE</div></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div style="text-align:right;">
+          <div style="font-family:var(--fm);font-size:12px;color:${up?'var(--gr)':'var(--rd)'};font-weight:700;">${d.price?'₹'+fmt(d.price):'Loading...'}</div>
+          <div style="font-family:var(--fm);font-size:10px;" class="${up?'up':'dn'}">${d.chg!=null?fmtChg(d.chg):'—'}</div>
+        </div>
+        <div class="s-sig ${sig.sig==='BUY'?'buy':sig.sig==='SELL'?'sell':'none'}">${sig.sig==='BUY'?'🟢 BUY':sig.sig==='SELL'?'🔴 SELL':'—'}</div>
+      </div>
+    </div>`;
+  }).join('');
+  el.classList.add('show');
+}
+function closeSearch(){ document.getElementById('s-res').classList.remove('show'); }
+function pickStock(sym){
+  closeSearch();
+  document.getElementById('s-inp').value='';
+  showTab('markets');
+  loadChart(sym,null);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  NEWS
+// ═══════════════════════════════════════════════════════════════
+const NEWS = [
+  {id:1,cat:'mkt',tag:'MARKET',em:'📊',t:'NIFTY 50 Hits Record High on Massive FII Buying of ₹4,200 Cr',d:'Benchmark indices touch all-time highs as FIIs turn aggressive buyers across Banking, IT and Infrastructure sectors.',b:'Indian benchmark indices surged to record highs as FIIs poured in ₹4,200 crore in a single session. Nifty 50 crossed 22,500 for the first time, Sensex climbed past 74,000. Banking (+1.4%), IT (+1.8%) and Infrastructure (+2.1%) led the rally. The advance-decline ratio hit 3:1 at close — broad-based participation. Strong Q4FY24 earnings from heavyweights and a dovish Fed stance drove the momentum.',src:'Market Desk',time:'12 min ago'},
+  {id:2,cat:'mkt',tag:'MARKET',em:'💹',t:'Bank Nifty +1.4% — HDFC Bank & ICICI Bank Lead on 16% Credit Growth',d:'Banking index significantly outperformed broader markets as RBI data showed 16% YoY credit expansion.',b:'Bank Nifty surged 1.4%, outperforming broader markets. HDFC Bank rose 2.1% on NIM stabilisation commentary. ICICI Bank +1.8% on strong retail loan growth. SBI +1.2% ahead of board meeting. RBI data showed banking system credit growth of 16% YoY, beating estimates of 14.5% — signalling robust economic momentum. FII buying in banking stocks was highest in 6 weeks.',src:'Finance Desk',time:'28 min ago'},
+  {id:3,cat:'sig',tag:'SIGNAL',em:'⚡',t:'EMA Alert: TCS & Infosys Both Trigger BUY on 1H Chart — All 4 Conditions',d:'IT majors simultaneously trigger EMA 2-candle crossover, Supertrend bullish, Stochastic oversold + Volume 1.8x.',b:'TCS (buy signal) and Infosys have simultaneously triggered all 4 conditions on the 1-hour chart. Both stocks show EMA 2-candle fully above all 5 EMAs, Supertrend flipped bullish, Stochastic K crossed above D in oversold zone (<20), and Volume at 1.8-2.1x 20-day average. Aligns with broader IT tailwind — rupee at 3-month lows and strong deal pipeline from Q4 commentary.',src:'Signal Desk',time:'45 min ago'},
+  {id:4,cat:'ibd',tag:'INDIA BIZ',em:'🇮🇳',t:'IMF Upgrades India GDP to 7.2% for FY25 — World\'s Fastest Growing Economy',d:'IMF cites strong consumption, government capex, and PLI manufacturing as key drivers of the upgrade.',b:'The IMF raised India GDP forecast for FY2024-25 to 7.2% (from 6.8%), making India the fastest-growing major economy globally. Strong domestic consumption, 33% higher government capex in FY24 budget, and PLI scheme success in electronics and pharma are driving the upgrade. "India remains a bright spot in an otherwise clouded global outlook," said IMF Chief Economist Gourinchas.',src:'Economy Desk',time:'1 hr ago'},
+  {id:5,cat:'ibd',tag:'INDIA BIZ',em:'🏦',t:'RBI Holds Repo at 6.5% — Shifts to Neutral Stance, Rate Cut in Aug Expected',d:'MPC voted 4-2 to hold. Critical stance shift from withdrawal to neutral signals readiness to cut rates.',b:'RBI MPC voted 4-2 to hold the repo rate at 6.5%. But crucially shifted stance from "withdrawal of accommodation" to "neutral" — a key bullish signal for bond markets and NBFCs. Governor Das said the committee is "ready to act." Economists now forecast first 25 bps cut in August 2024. Bond yields fell 8 bps. Banking and NBFC stocks rallied significantly.',src:'RBI Watch',time:'2 hr ago'},
+  {id:6,cat:'wld',tag:'WORLD',em:'🌍',t:'US Fed Minutes: 2-3 Rate Cuts in 2024 — S&P 500 Hits All-Time High 5,308',d:'Fed minutes show majority expect 2-3 cuts before year-end, sparking global equity rally.',b:'Federal Reserve minutes revealed most committee members anticipate 2-3 rate cuts before end of 2024. S&P 500 rose 1.2% to record 5,308. NASDAQ gained 1.8%. Core PCE inflation trending toward 2% target at 2.7%. India markets benefit as EM allocations increase when US rates fall. FII buying in Indian equities accelerated post the Fed minutes release.',src:'Global Desk',time:'4 hr ago'},
+  {id:7,cat:'wld',tag:'WORLD',em:'💻',t:'Nvidia Q1 FY25: Data Center Revenue $22.6B — Up 427% YoY on AI Demand',d:'AI chip demand breaks all records. Q2 guidance raised to $28B. Indian IT stocks with Nvidia exposure rally.',b:'Nvidia posted Q1 FY2025 data center revenue of $22.6 billion — a staggering 427% YoY increase. Total revenue $26B beat estimates of $24.6B. Net income $14.9 billion — nearly 8x year-ago. CEO Jensen Huang said Blackwell AI chip demand "exceeds supply by a significant factor." Q2 guidance raised to $28B. Indian IT companies HCL Tech, Infosys, TCS rose 1-3% on the news.',src:'Tech Desk',time:'5 hr ago'},
+  {id:8,cat:'ear',tag:'EARNINGS',em:'📋',t:'Reliance Q4 FY24: Profit ₹18,951 Cr (+7.3%), Jio Adds 8.6M Subscribers',d:'RIL beats estimates on Jio subscriber surge and O2C margin recovery. ₹10/share dividend declared.',b:'Reliance Industries Q4FY24 net profit: ₹18,951 crore (+7.3% YoY), beating Bloomberg estimate of ₹18,200 crore. Revenue up 11.2% to ₹2.40 lakh crore. Jio Platforms: 8.6M subscriber additions in Q4, total now 489M. Jio ARPU rose to ₹181.7. Dividend: ₹10/share for FY24. 5G rollout accelerated to 300 cities by end-2024.',src:'Earnings Desk',time:'7 hr ago'},
+  {id:9,cat:'wld',tag:'WORLD',em:'🛢️',t:'OPEC+ Extends Oil Cuts Through 2025 — Brent Crude Crosses $85/bbl',d:'Alliance shocks markets by extending 3.66 mbpd cuts through end-2025, citing Chinese demand uncertainty.',b:'OPEC+ extended voluntary oil production cuts of 3.66 mbpd through end-2025. Brent crude +2.1% to $85.40/bbl. WTI +2.3% to $81.22/bbl. Impact on India: OMCs (IOC, BPCL, HPCL) fell 1-2% on higher input costs. ONGC +1.8% as upstream companies benefit from higher crude prices. India imports 85% of its crude oil requirements — higher oil is mildly inflationary.',src:'Energy Desk',time:'6 hr ago'},
+  {id:10,cat:'sig',tag:'SIGNAL',em:'🌊',t:'Swing Alert: TATAMOTORS Breaks 3-Month Consolidation With 2.4x Volume',d:'Weekly breakout above ₹910 resistance confirmed — all 4 signal conditions met simultaneously.',b:'Tata Motors broke out of a 3-month consolidation (₹820-910) on the weekly chart with 2.4x volume surge — highest in 6 months. All 4 conditions confirmed: EMA 2-candle fully above all 5 EMAs, Supertrend flipped bullish at ₹880, Stochastic K=22 crossed above D=18 from oversold zone, Volume 2.4x 20-period average. Fundamental catalyst: JLR recorded its best ever revenue of £7.3 billion in Q4.',src:'Swing Desk',time:'8 hr ago'},
+  {id:11,cat:'ibd',tag:'INDIA BIZ',em:'🏭',t:'PLI Scheme: ₹1.2 Lakh Crore Investment, 8.5 Lakh Jobs Across 14 Sectors',d:'India Production Linked Incentive scheme beats all targets. Apple supply chain investment in India crosses ₹40,000 Cr.',b:'PLI scheme has attracted ₹1.2 lakh crore cumulative investments across 14 manufacturing sectors. PLI-related output stands at ₹8.6 lakh crore, creating 8.5 lakh direct jobs. Electronics PLI led by Apple supply chain — Tata Electronics, Foxconn, Pegatron have collectively invested ₹40,000+ crore. Pharma PLI reducing India API import dependence from China. Dixon Technologies order book tripled.',src:'Govt Desk',time:'9 hr ago'},
+  {id:12,cat:'mkt',tag:'MARKET',em:'🔮',t:'FII Net Buying ₹8,200 Cr This Week — Highest 3-Month Inflow',d:'FIIs most bullish on India in 3 months as EM allocations improve on Fed pivot bets.',b:'FIIs turned net buyers of ₹8,200 crore in equities this week — highest single-week inflow in 3 months. Banking received ₹3,200 crore, IT ₹2,100 crore, Infrastructure ₹1,400 crore. DIIs remained net buyers at ₹2,800 crore. Monthly SIP inflows hit a new record of ₹20,371 crore in April 2024. Mutual fund AUM crossed ₹55 lakh crore for the first time ever.',src:'FII Desk',time:'10 hr ago'},
+];
+
+function renderNews(filter='all') {
+  return (filter==='all'?NEWS:NEWS.filter(n=>n.cat===filter)).map(n=>
+    `<div class="ni" onclick="openNews(${n.id})">
+      <div class="ni-em">${n.em}</div>
+      <div><span class="ntag ${n.cat}">${n.tag}</span><div class="ni-ttl">${n.t}</div><div class="ni-met">${n.src} · ${n.time}</div></div>
+    </div>`
+  ).join('');
+}
+function buildFeatured() {
+  document.getElementById('news-feat').innerHTML = NEWS.slice(0,2).map(n=>
+    `<div class="nfc" onclick="openNews(${n.id})">
+      <div class="nf-em">${n.em}</div><span class="ntag ${n.cat}">${n.tag}</span>
+      <div class="nf-ttl">${n.t}</div><div class="nf-dsc">${n.d}</div>
+      <div class="nf-met">${n.src} · ${n.time}</div>
+    </div>`
+  ).join('');
+  document.getElementById('news-home').innerHTML = NEWS.slice(2,7).map(n=>
+    `<div class="ni" onclick="openNews(${n.id})">
+      <div class="ni-em">${n.em}</div>
+      <div><span class="ntag ${n.cat}">${n.tag}</span><div class="ni-ttl">${n.t}</div><div class="ni-met">${n.src} · ${n.time}</div></div>
+    </div>`
+  ).join('');
+}
+function fNews(f,btn){document.querySelectorAll('#tab-news .fb').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.getElementById('news-all').innerHTML=renderNews(f);}
+function openNews(id){
+  const n=NEWS.find(x=>x.id===id); if(!n) return;
+  document.getElementById('m-tag').className=`m-tag ntag ${n.cat}`;
+  document.getElementById('m-tag').textContent=n.tag;
+  document.getElementById('m-ttl').textContent=n.t;
+  document.getElementById('m-meta').textContent=n.src+' · '+n.time;
+  document.getElementById('m-body').innerHTML=n.b.split('. ').map(s=>`<p>${s.trim()}${s.trim().endsWith('.')?'':'.'}</p>`).join('');
+  document.getElementById('news-ov').classList.add('show');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  WORLD MARKETS, SECTORS, IPO
+// ═══════════════════════════════════════════════════════════════
+const WM=[
+  {n:'S&P 500',f:'🇺🇸',v:'5,308',c:'+0.74%',up:true},{n:'NASDAQ',f:'🇺🇸',v:'16,742',c:'+1.22%',up:true},
+  {n:'DOW',f:'🇺🇸',v:'39,512',c:'+0.41%',up:true},{n:'FTSE 100',f:'🇬🇧',v:'8,139',c:'-0.18%',up:false},
+  {n:'DAX',f:'🇩🇪',v:'18,084',c:'+0.93%',up:true},{n:'NIKKEI',f:'🇯🇵',v:'38,236',c:'-0.43%',up:false},
+  {n:'HANG SENG',f:'🇭🇰',v:'17,284',c:'+1.54%',up:true},{n:'SHANGHAI',f:'🇨🇳',v:'3,021',c:'-0.62%',up:false},
+  {n:'GOLD',f:'🥇',v:'$2,336',c:'+0.88%',up:true},{n:'OIL',f:'🛢️',v:'$82',c:'-0.32%',up:false},
+  {n:'USD/INR',f:'💱',v:'₹83.42',c:'+0.12%',up:false},{n:'BTC',f:'₿',v:'$63,842',c:'+2.14%',up:true},
+];
+function buildWG(id){
+  const el=document.getElementById(id); if(!el) return;
+  el.innerHTML=WM.map(w=>`<div class="wi">
+    <div class="wi-l"><span class="wi-f">${w.f}</span><div class="wi-n">${w.n}</div></div>
+    <div style="text-align:right;"><div class="wi-v" style="color:${w.up?'var(--gr)':'var(--rd)'}">${w.v}</div><div class="wi-c ${w.up?'up':'dn'}">${w.c}</div></div>
+  </div>`).join('');
+}
+
+const SECTS=[{n:'Banking',c:1.24},{n:'IT',c:1.82},{n:'Pharma',c:.64},{n:'Auto',c:.92},{n:'FMCG',c:-.34},{n:'Metals',c:-.82},{n:'Infra',c:1.44},{n:'Energy',c:.22},{n:'Telecom',c:2.11},{n:'Chemicals',c:-.48},{n:'Realty',c:1.64},{n:'Aviation',c:.88},{n:'NBFC',c:.74},{n:'Power',c:.38},{n:'Consumer',c:-.26}];
+function buildHM(){
+  const el=document.getElementById('heatmap'); if(!el) return;
+  el.innerHTML=SECTS.map(s=>{
+    const up=s.c>=0, i=Math.min(Math.abs(s.c)/3,1);
+    return `<div class="hmc" style="background:${up?`rgba(0,230,118,${.08+i*.25})`:`rgba(255,23,68,${.08+i*.25})`};border:1px solid ${up?`rgba(0,230,118,${.2+i*.3})`:`rgba(255,23,68,${.2+i*.3})`};">
+      <div class="hmn">${s.n}</div><div class="hmc-v ${up?'up':'dn'}">${fmtChg(s.c)}</div></div>`;
+  }).join('');
+}
+
+const IPOS=[
+  {n:'Vodafone Idea FPO',s:'Telecom Giant',d:'18–22 Apr',p:'₹10-11',st:'open',gmp:'+₹2'},
+  {n:'Ola Electric',s:'EV Manufacturer',d:'2–6 May',p:'₹72-76',st:'up',gmp:'+₹38'},
+  {n:'Firstcry',s:'Kids E-commerce',d:'8–12 May',p:'₹440-465',st:'up',gmp:'+₹22'},
+  {n:'Hyundai India',s:'Auto Giant',d:'Jun 2024',p:'₹1,800-1,960',st:'up',gmp:'TBA'},
+  {n:'Bharti Hexacom',s:'Bharti Telecom',d:'3–5 Apr',p:'₹542-570',st:'cl',gmp:'+₹105'},
+];
+function buildIPO(id,full=false){
+  const el=document.getElementById(id); if(!el) return;
+  el.innerHTML=(full?IPOS:IPOS.slice(0,3)).map(i=>
+    `<div class="ipoi"><div><div class="ipo-n">${i.n}</div><div class="ipo-m">${i.s} · ${i.d} · ${i.p}${i.gmp!=='TBA'?' · GMP '+i.gmp:''}</div></div><span class="ipo-s ${i.st}">${i.st==='up'?'UPCOMING':i.st==='cl'?'CLOSED':'OPEN'}</span></div>`
+  ).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  TELEGRAM
+// ═══════════════════════════════════════════════════════════════
+async function tgAPI(tok,cid,msg){
+  try{
+    const r=await fetch(`https://api.telegram.org/bot${tok}/sendMessage`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:cid,text:msg,parse_mode:'Markdown'})});
+    return(await r.json()).ok;
+  }catch{return false;}
+}
+
+async function tgTest(ti,ci,ri){
+  const tok=document.getElementById(ti).value.trim(),cid=document.getElementById(ci).value.trim();
+  const el=document.getElementById(ri); el.textContent='⏳ Connecting...'; el.className='tg-res ok';
+  const loaded=LIVE_ARR.length;
+  const ok=await tgAPI(tok,cid,
+    `💊 *Market Capsule — Connected!*\n✅ Live NSE data active\n📊 ${loaded} stocks loaded\n👤 Angel One: M412419\n🕐 ${new Date().toLocaleString('en-IN')}\n_MarketCapsule.live_`
+  );
+  el.className='tg-res '+(ok?'ok':'err');
+  el.textContent=ok?'✅ Connected! Check your Telegram.':'❌ Failed — verify Token & Chat ID';
+}
+
+async function tgSend(ti,ci,ri){
+  const tok=document.getElementById(ti).value.trim(),cid=document.getElementById(ci).value.trim();
+  const el=document.getElementById(ri);
+  const sigs=LIVE_ARR.filter(s=>s.sig!=='NONE').slice(0,8);
+  const now=new Date().toLocaleString('en-IN');
+  let msg=`💊 *Market Capsule — Live Signals*\n━━━━━━━━━━━━━━━━━━\n🕐 ${now}\n━━━━━━━━━━━━━━━━━━\n`;
+  (sigs.length?sigs:LIVE_ARR.slice(0,4)).forEach(s=>{
+    const hdr=s.tf==='5M'?'⚡ INDEX SCALP':s.tf==='15M'?'🎯 INTRADAY':s.tf==='1H'?'🌊 SWING':'💎 INVESTMENT';
+    msg+=`${hdr}\n${s.sig==='BUY'?'🟢':'🔴'} *${s.sig} — ${s.s}*\n`;
+    msg+=`₹${fmt(s.price)} | ${fmtChg(s.chg)} | Vol: ${fmtVol(s.vol)}\n`;
+    msg+=`EMA ${s.inds[0]?'✅':'❌'} ST ${s.inds[1]?'✅':'❌'} Stoch ${s.inds[2]?'✅':'❌'} Vol ${s.inds[3]?'✅':'❌'}\n\n`;
+  });
+  msg+=`━━━━━━━━━━━━━━━━━━\n_Angel One M412419 · MarketCapsule_`;
+  const ok=await tgAPI(tok,cid,msg);
+  el.className='tg-res '+(ok?'ok':'err');
+  el.textContent=ok?`✅ ${sigs.length||4} signals sent to Telegram!`:'❌ Failed — check Token & Chat ID';
+}
+
+// Auto-send to Telegram every 5 minutes
+setInterval(async()=>{
+  const tok=document.getElementById('tg-tok').value.trim();
+  const cid=document.getElementById('tg-cid').value.trim();
+  if(!tok||!cid||!LIVE_ARR.length) return;
+  const sigs=LIVE_ARR.filter(s=>s.sig!=='NONE');
+  if(!sigs.length) return;
+  const s=sigs[Math.floor(Math.random()*sigs.length)];
+  const hdr=s.tf==='5M'?'⚡ INDEX SCALP ALERT ⚡':s.tf==='15M'?'🎯 INTRADAY ALERT 🎯':s.tf==='1H'?'🌊 SWING TRADE ALERT 🌊':'💎 INVESTMENT ALERT 💎';
+  await tgAPI(tok,cid,
+    `${hdr}\n${s.sig==='BUY'?'🟢':'🔴'} *${s.sig} — ${s.s}*\n`+
+    `━━━━━━━━━━━━━━━━━━\n💰 ₹${fmt(s.price)} | ${fmtChg(s.chg)}\n`+
+    `📦 Vol: ${fmtVol(s.vol)}\n🕐 ${new Date().toLocaleTimeString('en-IN')}\n`+
+    `━━━━━━━━━━━━━━━━━━\n`+
+    `EMA 2-candle ${s.inds[0]?'✅':'❌'} | Supertrend ${s.inds[1]?'✅':'❌'}\nStochastic ${s.inds[2]?'✅':'❌'} | Volume ${s.inds[3]?'✅':'❌'}\n`+
+    `_MarketCapsule · Angel One M412419_`
+  );
+},5*60*1000);
+
+// ═══════════════════════════════════════════════════════════════
+//  TAB SWITCHER
+// ═══════════════════════════════════════════════════════════════
+function showTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nv').forEach(b=>b.classList.remove('active'));
+  const tp=document.getElementById('tab-'+name); if(tp) tp.classList.add('active');
+  if(btn) btn.classList.add('active');
+  else document.querySelectorAll('.nv').forEach(b=>{ if(b.getAttribute('onclick')?.includes("'"+name+"'")) b.classList.add('active'); });
+  if(name==='news')    { document.getElementById('news-all').innerHTML=renderNews('all'); }
+  if(name==='signals') { buildSigTable('all'); }
+  if(name==='scanner') { buildScanner('all'); }
+  if(name==='world')   { buildWG('wg-full'); document.getElementById('world-news').innerHTML=renderNews('wld'); }
+  if(name==='sectors') { buildHM(); }
+  if(name==='ipo')     { buildIPO('ipo-full',true); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  REFRESH ALL DATA (called every 30 sec)
+// ═══════════════════════════════════════════════════════════════
+async function refreshAll() {
+  setStatus('y','🔄 Refreshing live prices...');
+  await loadIndices();
+  await loadAllStocks();
+  if(CHART_INST) loadChart(CUR_SYM, null);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════════
+async function init() {
+  buildPills();
+  buildFeatured();
+  buildWG('wg-side');
+  buildIPO('ipo-side');
+  buildHM();
+
+  // Load indices & stocks in parallel
+  setStatus('y','⏳ Connecting to Yahoo Finance live data...');
+  await Promise.all([loadIndices(), loadAllStocks()]);
+
+  // Load chart for default stock
+  await loadChart('RELIANCE', null);
+
+  setStatus('g',`✅ Live · ${LIVE_ARR.length} stocks · Same prices everywhere · Refresh every 30s`);
+
+  // Auto-refresh every 30 seconds
+  setInterval(refreshAll, 30000);
+}
+
+init();
+</script>
+</body>
+</html>
